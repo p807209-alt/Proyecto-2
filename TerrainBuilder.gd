@@ -208,7 +208,8 @@ func _add_tree(root: Node, pos: Vector3, scale_f: float) -> void:
 	tree.add_child(trunk)
 
 	var crown := MeshInstance3D.new()
-	var cone := ConeMesh.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
 	cone.bottom_radius = 1.9
 	cone.height = 3.8
 	crown.mesh = cone
@@ -217,4 +218,6 @@ func _add_tree(root: Node, pos: Vector3, scale_f: float) -> void:
 	cmat.albedo_color = Color(0.16, 0.42, 0.19)
 	crown.material_override = cmat
 	tree.add_child(crown)
+	root.add_child(tree)
+
 	root.add_child(tree)
