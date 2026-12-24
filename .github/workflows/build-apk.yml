@@ -1,4 +1,4 @@
-name: Build Godot Android APK
+name: Build Godot Android APK (Action)
 
 on:
   push:
@@ -6,99 +6,22 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  export-android:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /opt/android-sdk
-      ANDROID_SDK_ROOT: /opt/android-sdk
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
+      - name: Prepare build folder
+        run: mkdir -p build
 
-      - name: Install Android SDK
-        run: |
-          set -e
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          wget -q "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -O /tmp/cmdtools.zip
-          unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
-          mv /tmp/cmdtools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
-
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null
-          sdkmanager --sdk_root="$ANDROID_HOME" \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
-
-      - name: Install Godot 4.3 & Export Templates
-        run: |
-          set -e
-          GODOT_VER="4.3-stable"
-          wget -q "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v${GODOT_VER}_linux.x86_64.zip"
-          unzip -q "Godot_v${GODOT_VER}_linux.x86_64.zip"
-          chmod +x "Godot_v${GODOT_VER}_linux.x86_64"
-          sudo mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
-
-          TPL_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
-          mkdir -p "$TPL_DIR"
-          wget -q "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v${GODOT_VER}_export_templates.tpz"
-          unzip -q "Godot_v${GODOT_VER}_export_templates.tpz" -d /tmp/templates
-          if [ -d /tmp/templates/templates ]; then
-            mv /tmp/templates/templates/* "$TPL_DIR/"
-          else
-            mv /tmp/templates/* "$TPL_DIR/"
-          fi
-          ls -la "$TPL_DIR" | head -n 20
-
-      - name: Prepare keystore & export_presets.cfg
-        run: |
-          set -e
-          mkdir -p build "$HOME/.android"
-          KS_PATH="$HOME/.android/debug.keystore"
-          rm -f "$KS_PATH"
-
-          keytool -genkeypair -v -keystore "$KS_PATH" \
-            -storepass android -alias androiddebugkey -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
-
-          cat << EOF > export_presets.cfg
-          [preset.0]
-          name="Android"
-          platform="Android"
-          runnable=true
-          export_filter="all_resources"
-          include_filter=""
-          exclude_filter=""
-          export_path="build/LobbyRoyale.apk"
-
-          [preset.0.options]
-          package/unique_name="com.lobbyroyale.game"
-          package/name="LobbyRoyale"
-          architectures/arm64-v8a=true
-          gradle_build/use_gradle_build=false
-          keystore/debug="$KS_PATH"
-          keystore/debug_user="androiddebugkey"
-          keystore/debug_password="android"
-          keystore/release="$KS_PATH"
-          keystore/release_user="androiddebugkey"
-          keystore/release_password="android"
-          EOF
-
-          cat export_presets.cfg
-
-      - name: Export APK
-        run: |
-          set -e
-          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/34.0.0:$PATH"
-          which apksigner || true
-          godot --headless --export-debug "Android" build/LobbyRoyale.apk
-          ls -lh build/LobbyRoyale.apk
+      - name: Export Android APK
+        uses: abarichello/godot-ci@v3
+        env:
+          GODOT_VERSION: 4.3-stable
+          EXPORT_NAME: LobbyRoyale
+          EXPORT_PRESET: Android
+          EXPORT_PLATFORM: Android
+          BUILD_TARGET: debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
