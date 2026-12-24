@@ -11,22 +11,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
       - name: Install Godot 4.3 & Export Templates
         run: |
+          set -e
           GODOT_VER="4.3-stable"
           wget -q "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v${GODOT_VER}_linux.x86_64.zip"
           unzip -q "Godot_v${GODOT_VER}_linux.x86_64.zip"
-          mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
+          chmod +x "Godot_v${GODOT_VER}_linux.x86_64"
+          sudo mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
+
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
           wget -q "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v${GODOT_VER}_export_templates.tpz"
           unzip -q "Godot_v${GODOT_VER}_export_templates.tpz" -d /tmp/templates
-          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+          if [ -d /tmp/templates/templates ]; then
+            mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+          else
+            mv /tmp/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+          fi
 
-      - name: Configure export_presets.cfg
+      - name: Prepare debug keystore & export_presets.cfg
         run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
           cat << 'EOF' > export_presets.cfg
           [preset.0]
           name="Android"
@@ -37,6 +58,9 @@ jobs:
 
           [preset.0.options]
           package/unique_name="com.ejemplo.terraintps"
+          keystore/debug="~/.android/debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
           EOF
 
       - name: Export APK
