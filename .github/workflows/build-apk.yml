@@ -53,6 +53,7 @@ jobs:
           else
             mv /tmp/templates/* "$TPL_DIR/"
           fi
+          ls -la "$TPL_DIR" | head -n 20
 
       - name: Prepare keystore & export_presets.cfg
         run: |
@@ -89,10 +90,13 @@ jobs:
           keystore/release_password="android"
           EOF
 
+          cat export_presets.cfg
+
       - name: Export APK
         run: |
           set -e
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/34.0.0:$PATH"
+          which apksigner || true
           godot --headless --export-debug "Android" build/LobbyRoyale.apk
           ls -lh build/LobbyRoyale.apk
 
