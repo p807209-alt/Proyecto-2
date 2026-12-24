@@ -44,19 +44,21 @@ jobs:
           chmod +x "Godot_v${GODOT_VER}_linux.x86_64"
           sudo mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
 
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          TPL_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$TPL_DIR"
           wget -q "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v${GODOT_VER}_export_templates.tpz"
           unzip -q "Godot_v${GODOT_VER}_export_templates.tpz" -d /tmp/templates
           if [ -d /tmp/templates/templates ]; then
-            mv /tmp/templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+            mv /tmp/templates/templates/* "$TPL_DIR/"
           else
-            mv /tmp/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+            mv /tmp/templates/* "$TPL_DIR/"
           fi
+          ls -la "$TPL_DIR"
 
-      - name: Prepare debug keystore & export_presets.cfg
+      - name: Prepare debug keystore, editor settings & export_presets.cfg
         run: |
           set -e
-          mkdir -p build "$HOME/.android"
+          mkdir -p build "$HOME/.android" "$HOME/.config/godot"
           KS_PATH="$HOME/.android/debug.keystore"
           rm -f "$KS_PATH"
 
@@ -65,19 +67,42 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+          cat << EOF > "$HOME/.config/godot/editor_settings-4.3.tres"
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$KS_PATH"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_password = "android"
+          EOF
+
           cat << EOF > export_presets.cfg
           [preset.0]
           name="Android"
           platform="Android"
           runnable=true
+          dedicated_server=false
+          custom_features=""
           export_filter="all_resources"
           include_filter=""
           exclude_filter=""
           export_path="build/TerrainTPS.apk"
-          architectures/arm64-v8a=true
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=1
 
           [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
           package/unique_name="com.ejemplo.terraintps"
+          package/name="TerrainTPS"
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86_64=false
+          architectures/x86=false
           gradle_build/use_gradle_build=false
           keystore/debug="$KS_PATH"
           keystore/debug_user="androiddebugkey"
@@ -88,7 +113,7 @@ jobs:
         run: |
           set -e
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/34.0.0:$PATH"
-          godot --headless --verbose --export-debug "Android" build/TerrainTPS.apk
+          godot --headless --export-debug "Android" build/TerrainTPS.apk
           ls -lh build/TerrainTPS.apk
 
       - name: Upload APK
