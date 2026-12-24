@@ -20,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK (cmdline-tools)
+      - name: Install Android SDK
         run: |
           set -e
           mkdir -p "$ANDROID_HOME/cmdline-tools"
@@ -53,12 +53,11 @@ jobs:
           else
             mv /tmp/templates/* "$TPL_DIR/"
           fi
-          ls -la "$TPL_DIR"
 
-      - name: Prepare debug keystore, editor settings & export_presets.cfg
+      - name: Prepare keystore & export_presets.cfg
         run: |
           set -e
-          mkdir -p build "$HOME/.android" "$HOME/.config/godot"
+          mkdir -p build "$HOME/.android"
           KS_PATH="$HOME/.android/debug.keystore"
           rm -f "$KS_PATH"
 
@@ -66,8 +65,6 @@ jobs:
             -storepass android -alias androiddebugkey -keypass android \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
-
-          godot --headless --quit --path . || true
 
           cat << EOF > export_presets.cfg
           [preset.0]
@@ -77,11 +74,11 @@ jobs:
           export_filter="all_resources"
           include_filter=""
           exclude_filter=""
-          export_path="build/TerrainTPS.apk"
+          export_path="build/LobbyRoyale.apk"
 
           [preset.0.options]
-          package/unique_name="com.ejemplo.terraintps"
-          package/name="TerrainTPS"
+          package/unique_name="com.lobbyroyale.game"
+          package/name="LobbyRoyale"
           architectures/arm64-v8a=true
           gradle_build/use_gradle_build=false
           keystore/debug="$KS_PATH"
@@ -96,11 +93,11 @@ jobs:
         run: |
           set -e
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/34.0.0:$PATH"
-          godot --headless --export-debug "Android" build/TerrainTPS.apk
-          ls -lh build/TerrainTPS.apk
+          godot --headless --export-debug "Android" build/LobbyRoyale.apk
+          ls -lh build/LobbyRoyale.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TerrainTPS-apk
-          path: build/TerrainTPS.apk
+          name: LobbyRoyale-apk
+          path: build/LobbyRoyale.apk
